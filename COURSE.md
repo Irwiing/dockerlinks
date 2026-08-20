@@ -53,3 +53,52 @@ solução".
 **Resultado esperado:** turma entende o que será construído e por que.
 
 **Erros comuns:** nenhum (não há execução nesta etapa).
+
+---
+
+## Etapa 1 — API local (`step/01-api-local`)
+
+**Objetivo pedagógico:** mostrar o jeito "tradicional" de rodar uma
+aplicação, para depois contrastar com Docker.
+
+**Conceito:** dependência de ambiente (a máquina precisa ter o SDK do .NET
+instalado corretamente, na versão certa).
+
+**Comandos:**
+
+```bash
+cd api
+dotnet run
+```
+
+```bash
+curl http://localhost:5000/
+curl -i http://localhost:5000/health
+```
+
+**Perguntas para a turma:**
+
+> "O que precisa estar instalado na minha máquina para este comando
+> funcionar?"
+
+**Resposta:** o SDK do .NET na versão compatível (`net10.0`). Sem isso,
+`dotnet run` falha.
+
+> "Se eu mandar esse projeto para o colega do lado, ele vai conseguir
+> rodar sem instalar nada?"
+
+**Resposta:** não — ele também precisa ter o SDK do .NET instalado. É esse
+tipo de fricção ("na minha máquina funciona") que o Docker resolve.
+
+**Resultado esperado:** `GET /` retorna
+`{"message": "DockerLinks API"}` e `GET /health` retorna `200 OK`.
+
+**Erros comuns:**
+
+- `dotnet: command not found` → SDK do .NET não está instalado ou não está
+  no `PATH`.
+- Porta `5000` ocupada → pare o processo anterior ou troque a porta em
+  `Properties/launchSettings.json`.
+
+**Recuperação rápida:** `Ctrl+C` no terminal para parar a API e rodar
+`dotnet run` novamente.

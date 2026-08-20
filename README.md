@@ -4,108 +4,63 @@ Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
 **DockerLinks** é um mini "Linktree": uma página pública lista links (título +
-URL) e conta quantos cliques cada um recebeu. Existe também uma página
-administrativa simples para cadastrar/excluir links.
+URL) e conta quantos cliques cada um recebeu.
 
-> O objetivo deste projeto **não é ensinar ASP.NET, frontend ou banco de
-> dados**. A aplicação é propositalmente simples para que o foco da aula seja
-> **Docker**: containers, images, Dockerfile, networks, volumes, Docker
-> Compose e deploy.
+## Você está na branch `step/01-api-local`
 
-## Você está na branch `step/00-start`
-
-Esta é a etapa inicial do curso. Aqui ainda não existe nenhuma aplicação —
-apenas a estrutura do repositório. O objetivo desta etapa é começar a aula
-explicando o que vamos construir e por que Docker vai ser útil.
-
-Nesta branch:
-
-- ❌ sem código de aplicação ainda
-- ❌ sem Dockerfile
-- ❌ sem Docker Compose
-
-Isso vai ser construído, uma peça por vez, ao longo das próximas branches.
-
-## Arquitetura alvo (onde vamos chegar)
+Nesta etapa criamos a API (ASP.NET Core Minimal API, .NET 10) e a rodamos da
+forma **tradicional**, sem Docker:
 
 ```text
-                     INTERNET
-                         │
-                         │ :80
-                         ▼
-                 ┌────────────────┐
-                 │    FRONTEND    │
-                 │     NGINX      │
-                 └────────┬───────┘
-                          │
-                          │ HTTP (proxy /api)
-                          ▼
-                 ┌────────────────┐
-                 │      API       │
-                 │    ASP.NET     │
-                 └────────┬───────┘
-                          │
-                          │ PostgreSQL
-                          ▼
-                 ┌────────────────┐
-                 │   POSTGRESQL   │
-                 └────────┬───────┘
-                          │
-                          ▼
-                    Docker Volume
+Código
+  ↓
+dotnet run
+  ↓
+localhost
 ```
 
-Serviços finais no `compose.yaml`: `frontend`, `api`, `database` + volume
-`postgres_data`.
+Para isso funcionar, a máquina precisa ter o **SDK do .NET instalado**. É
+exatamente esse tipo de dependência de ambiente que o Docker resolve — e é
+o que vamos mostrar já na próxima branch (`step/02-first-container`).
 
-## Pré-requisitos para acompanhar o curso
+## Endpoints disponíveis
 
-- [.NET SDK 10 (LTS)](https://dotnet.microsoft.com/download) — para rodar a
-  API localmente nas primeiras etapas
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (inclui
-  Docker Engine + Docker Compose)
-- Git
-- Um editor de código (ex.: VS Code)
-- Terminal (bash, PowerShell, etc.)
+```http
+GET /            → {"message": "DockerLinks API"}
+GET /health      → 200 OK
+```
 
-Verifique se está tudo certo:
+## Como rodar localmente
+
+Pré-requisito: [.NET SDK 10](https://dotnet.microsoft.com/download) instalado.
 
 ```bash
-dotnet --version
-docker --version
-docker compose version
-git --version
+cd api
+dotnet run
 ```
 
-## A trilha de branches do curso
+A API sobe em `http://localhost:5000`. Teste:
 
-Cada branch abaixo representa exatamente uma etapa da aula. Elas partem uma
-da outra em sequência, e cada uma tem seu próprio `README.md` explicando o
-que está sendo ensinado naquele ponto.
+```bash
+curl http://localhost:5000/
+curl -i http://localhost:5000/health
+```
+
+## Estrutura desta etapa
 
 ```text
-step/00-start              ← você está aqui
-step/01-api-local
-step/02-first-container
-step/03-dockerfile
-step/04-postgres
-step/05-compose
-step/06-volumes
-step/07-frontend
-step/08-production-ready
-step/09-vps-deploy
-main                        ← projeto final completo
+api/
+├── DockerLinks.Api.csproj
+├── Program.cs
+├── appsettings.json
+├── appsettings.Development.json
+└── Properties/
+    └── launchSettings.json
 ```
 
-Para ir para a próxima etapa durante a aula:
+`Program.cs` contém tudo: é uma Minimal API, sem controllers, sem camadas —
+propositalmente simples para o foco da aula continuar sendo Docker.
 
-```bash
-git checkout step/01-api-local
-```
+---
 
-Veja também:
-
-- [`COURSE.md`](./COURSE.md) — roteiro completo do professor, etapa por
-  etapa, com perguntas para a turma e comandos exatos.
-- [`DOCKER-CHEATSHEET.md`](./DOCKER-CHEATSHEET.md) — cola com todos os
-  comandos Docker usados no curso, agrupados por assunto.
+Veja também [`COURSE.md`](./COURSE.md) e [`DOCKER-CHEATSHEET.md`](./DOCKER-CHEATSHEET.md).
