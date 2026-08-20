@@ -578,3 +578,75 @@ docker compose down -v
 cp .env.example .env
 docker compose up -d --build
 ```
+
+---
+
+## Etapa 9 — Deploy na VPS (`step/09-vps-deploy`)
+
+**Objetivo pedagógico:** o "momento wow" da aula — mostrar a mesma
+aplicação, que rodava local, agora acessível pela internet, com o mesmo
+comando (`docker compose up -d --build`).
+
+**Conceito:** paridade entre ambientes ("funciona igual do notebook até o
+servidor"), firewall/porta exposta, o que fica fora do escopo do curso
+(domínio, HTTPS, CI/CD, registry).
+
+**Roteiro completo:** [`DEPLOY.md`](./DEPLOY.md).
+
+**Comandos (na VPS):**
+
+```bash
+ssh usuario@IP_DA_VPS
+
+git clone <url-do-repositorio> dockerlinks
+cd dockerlinks
+git checkout main
+
+cp .env.example .env
+nano .env
+
+docker compose up -d --build
+docker compose ps
+docker compose logs
+```
+
+**Perguntas para a turma:**
+
+> "O que precisou mudar no código da aplicação para rodar na VPS em vez de
+> local?"
+
+**Resposta:** nada. O `compose.yaml`, os Dockerfiles e o código da
+aplicação são exatamente os mesmos — só o `.env` (senha) muda. Essa é a
+principal promessa do Docker: paridade de ambiente.
+
+> "Por que a aplicação pode não estar acessível mesmo com
+> `docker compose ps` mostrando tudo `Up`/`healthy`?"
+
+**Resposta:** provavelmente firewall — do próprio SO (`ufw`/`firewalld`)
+ou do provedor de nuvem (security group). Os containers podem estar
+perfeitamente saudáveis e mesmo assim inacessíveis de fora se a porta não
+estiver liberada.
+
+> "O que ficou de fora deste curso e seria o próximo passo natural?"
+
+**Resposta:** domínio próprio, HTTPS/reverse proxy com TLS (Let's
+Encrypt), CI/CD (deploy automático), e um container registry privado.
+
+**Resultado esperado:** `http://IP_DA_VPS` mostra a página pública do
+DockerLinks, acessível de qualquer lugar com internet.
+
+**Erros comuns:**
+
+- Porta bloqueada por firewall → ver seção de firewall no `DEPLOY.md`.
+- Esquecer `cp .env.example .env` na VPS → mesmos erros de conexão vistos
+  no `step/08-production-ready`.
+- `git clone` falha por falta de permissão → confirme se o repositório é
+  acessível com as credenciais configuradas na VPS (chave SSH, token,
+  etc.).
+
+**Recuperação rápida:**
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
