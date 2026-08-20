@@ -3,88 +3,104 @@
 Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
-## Você está na branch `step/05-compose`
+## Você está na branch `step/06-volumes`
 
-Chega de subir cada container na mão. Agora existe um `compose.yaml` que
-descreve **os dois serviços** da aplicação (`api` e `database`) e como eles
-se relacionam. Um único comando sobe tudo:
-
-```bash
-docker compose up -d
-```
-
-## O arquivo `compose.yaml`
+Esta etapa é sobre **persistência de verdade**. O serviço `database` agora
+monta um **Docker Volume**:
 
 ```yaml
-services:
-
-  api:
-    build:
-      context: ./api
-    ports:
-      - "5000:8080"
-    restart: on-failure
-    environment:
-      DATABASE_HOST: database
-      DATABASE_PORT: 5432
-      DATABASE_NAME: dockerlinks
-      DATABASE_USER: docker
-      DATABASE_PASSWORD: docker
-    depends_on:
-      - database
-
   database:
-    image: postgres
+    image: postgres:16
     environment:
       POSTGRES_DB: dockerlinks
       POSTGRES_USER: docker
       POSTGRES_PASSWORD: docker
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
 ```
 
-## Por que `DATABASE_HOST: database` e não `localhost`?
+> Note que a image do Postgres passou a ser fixada em `postgres:16`. A
+> partir da versão 18 da image oficial, o layout de diretórios de dados
+> mudou — com um volume persistente em jogo, fixar a versão evita
+> surpresas entre reinicializações.
 
 ```text
-Docker Network (criada automaticamente pelo Compose)
-
-┌──────────┐              ┌──────────────┐
-│   api    │─────────────►│   database   │
-└──────────┘              │ PostgreSQL   │
-                           └──────────────┘
+Container (database)
+    │
+    │ monta
+    ▼
+Docker Volume (postgres_data)
 ```
 
-O Docker Compose cria uma **network** própria para o projeto e registra
-cada serviço nela com **resolução de DNS pelo nome do serviço**. Dentro
-dessa rede, o container `api` enxerga o container `database` pelo hostname
-`database` — não por `localhost` (que, de dentro do container `api`,
-significaria "o próprio container `api`", e não o Postgres).
+## Roteiro de demonstração (siga na ordem)
 
-## `depends_on` só garante ordem de início, não prontidão
-
-Repare no `restart: on-failure` no serviço `api`. O `depends_on: [database]`
-garante que o container do `database` **inicie** antes do `api`, mas não
-garante que o PostgreSQL já esteja **pronto para aceitar conexões** nesse
-momento. Na prática, a API pode tentar conectar cedo demais e cair — o
-`restart: on-failure` faz o Compose reiniciá-la automaticamente até o
-banco responder. Vamos resolver isso da forma correta, com **healthcheck**,
-no `step/08-production-ready`.
-
-## Comandos
+**1. Suba a aplicação:**
 
 ```bash
-docker compose up
 docker compose up -d
-docker compose ps
-docker compose logs
-docker compose logs -f api
-docker compose down
 ```
 
-Teste:
+**2. Cadastre um link** (pela API ou pela página, quando ela existir —
+por enquanto, via curl):
+
+```bash
+curl -X POST http://localhost:5000/api/links \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Link de teste","url":"https://exemplo.com"}'
+```
+
+**3. Confirme que o link existe:**
 
 ```bash
 curl http://localhost:5000/api/links
-curl -i http://localhost:5000/health
 ```
+
+**4. Derrube os containers (sem remover o volume):**
+
+```bash
+docker compose down
+```
+
+**5. Suba de novo:**
+
+```bash
+docker compose up -d
+```
+
+**6. Confirme: o link cadastrado no passo 2 continua lá.**
+
+```bash
+curl http://localhost:5000/api/links
+```
+
+**7. Agora derrube removendo também o volume:**
+
+```bash
+docker compose down -v
+```
+
+**8. Suba novamente:**
+
+```bash
+docker compose up -d
+```
+
+**9. Confirme: o banco foi recriado do zero** — só aparecem os 3 links de
+seed (GitHub, Docker, Faculdade), o link de teste sumiu.
+
+```bash
+curl http://localhost:5000/api/links
+```
+
+## A lição desta etapa
+
+> Containers devem ser considerados **descartáveis**. Dados importantes não
+> podem depender do filesystem interno de um container — eles precisam
+> viver num **volume**, que existe independentemente do ciclo de vida do
+> container.
 
 ---
 

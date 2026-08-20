@@ -377,3 +377,72 @@ http://localhost:5000/api/links` retorna os links.
 docker compose down
 docker compose up -d
 ```
+
+---
+
+## Etapa 6 — Volumes (`step/06-volumes`)
+
+**Objetivo pedagógico:** demonstrar, na prática, a diferença entre dado
+que sobrevive a um `down` e dado que só some com `down -v`.
+
+**Conceito:** Docker Volume, persistência independente do ciclo de vida do
+container, "containers são descartáveis".
+
+**Roteiro ao vivo (comandos exatos no README desta branch):**
+
+```bash
+docker compose up -d
+curl -X POST http://localhost:5000/api/links -H "Content-Type: application/json" -d '{"title":"Link de teste","url":"https://exemplo.com"}'
+curl http://localhost:5000/api/links      # confirma que existe
+
+docker compose down
+docker compose up -d
+curl http://localhost:5000/api/links      # o link continua lá
+
+docker compose down -v
+docker compose up -d
+curl http://localhost:5000/api/links      # só sobrou o seed — banco foi recriado
+```
+
+**Perguntas para a turma:**
+
+> "O que acontece com os dados se eu apagar o container do PostgreSQL?"
+
+**Resposta:** depende. Sem volume, os dados são perdidos junto com o
+container. Com volume (`postgres_data:/var/lib/postgresql/data`), o dado
+vive no volume, que sobrevive mesmo que o container seja removido — só
+`docker compose down -v` (ou `docker volume rm`) apaga o volume também.
+
+> "`docker compose down` e `docker compose down -v` fazem a mesma coisa?"
+
+**Resposta:** não. `down` remove containers e a network, mas **preserva**
+volumes nomeados. `down -v` remove **também** os volumes — é
+intencionalmente mais destrutivo.
+
+> "Por que fixamos a versão da image do Postgres (`postgres:16`) nesta
+> etapa?"
+
+**Resposta:** porque com volume, os dados no disco são gravados no formato
+daquela versão específica do Postgres. Trocar a versão major da image
+"por baixo" (ex.: `postgres` genérico apontando para uma versão mais nova)
+pode quebrar a inicialização por incompatibilidade de formato. Fixar a
+versão dá previsibilidade.
+
+**Resultado esperado:** dado sobrevive a `down`/`up -d`; dado desaparece
+(volta ao seed) depois de `down -v`/`up -d`.
+
+**Erros comuns:**
+
+- Esquecer o `-v` e achar que o volume não persistiu → sem `-v`, o volume
+  nunca é removido; se o dado sumiu mesmo assim, confira se
+  `docker volume ls` ainda mostra `docker-tree_postgres_data`.
+- Rodar `docker volume rm` com o container ainda usando o volume → erro
+  "volume is in use"; pare/remova o container primeiro (`docker compose
+  down`).
+
+**Recuperação rápida:**
+
+```bash
+docker compose down -v
+docker compose up -d
+```
