@@ -3,96 +3,88 @@
 Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
-## Você está na branch `step/04-postgres`
+## Você está na branch `step/05-compose`
 
-A API ganhou persistência de verdade com **PostgreSQL** (via Entity
-Framework Core + Npgsql). Ainda **não** usamos Docker Compose — o objetivo
-desta etapa é aprender a rodar o PostgreSQL manualmente com Docker e
-conectar a API (rodando local) a ele.
-
-```text
-API local (dotnet run)
-    │
-    │ localhost:5432
-    ▼
-PostgreSQL (container Docker)
-```
-
-## Endpoints
-
-```http
-GET  /                         → {"message": "DockerLinks API"}
-GET  /health                   → 200 OK
-GET  /api/links                → lista todos os links
-GET  /api/links/{id}           → um link específico
-POST /api/links                → cria um link { "title": "...", "url": "..." }
-DELETE /api/links/{id}         → remove um link
-POST /api/links/{id}/click     → incrementa clickCount, retorna { "url": "..." }
-```
-
-Ao subir, a API cria o schema do banco automaticamente (a partir do modelo
-`Link`) e insere 3 links de exemplo (GitHub, Docker, Faculdade) se a tabela
-estiver vazia — isso facilita testar em aula sem precisar cadastrar nada na
-mão.
-
-## 1. Suba o PostgreSQL num container
+Chega de subir cada container na mão. Agora existe um `compose.yaml` que
+descreve **os dois serviços** da aplicação (`api` e `database`) e como eles
+se relacionam. Um único comando sobe tudo:
 
 ```bash
-docker run -d \
-  --name dockerlinks-db \
-  -e POSTGRES_DB=dockerlinks \
-  -e POSTGRES_USER=docker \
-  -e POSTGRES_PASSWORD=docker \
-  -p 5432:5432 \
-  postgres
+docker compose up -d
 ```
 
-Repare nas **environment variables** (`-e`): é assim que configuramos a
-image oficial do Postgres sem precisar editar nenhum arquivo de
-configuração — ela lê essas variáveis e já cria o banco/usuário na
-inicialização.
+## O arquivo `compose.yaml`
 
-## 2. Configure a API (também via environment variables)
+```yaml
+services:
 
-A API lê a connection string a partir de variáveis de ambiente — **nunca**
-de senha fixa no código (veja `api/Data/AppDbContext.cs`):
+  api:
+    build:
+      context: ./api
+    ports:
+      - "5000:8080"
+    restart: on-failure
+    environment:
+      DATABASE_HOST: database
+      DATABASE_PORT: 5432
+      DATABASE_NAME: dockerlinks
+      DATABASE_USER: docker
+      DATABASE_PASSWORD: docker
+    depends_on:
+      - database
+
+  database:
+    image: postgres
+    environment:
+      POSTGRES_DB: dockerlinks
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+```
+
+## Por que `DATABASE_HOST: database` e não `localhost`?
 
 ```text
-DATABASE_HOST      (padrão: localhost)
-DATABASE_PORT      (padrão: 5432)
-DATABASE_NAME      (padrão: dockerlinks)
-DATABASE_USER      (padrão: docker)
-DATABASE_PASSWORD  (padrão: docker)
+Docker Network (criada automaticamente pelo Compose)
+
+┌──────────┐              ┌──────────────┐
+│   api    │─────────────►│   database   │
+└──────────┘              │ PostgreSQL   │
+                           └──────────────┘
 ```
 
-Como o Postgres está publicado em `localhost:5432` (passo 1), os valores
-padrão já funcionam. Rode a API normalmente:
+O Docker Compose cria uma **network** própria para o projeto e registra
+cada serviço nela com **resolução de DNS pelo nome do serviço**. Dentro
+dessa rede, o container `api` enxerga o container `database` pelo hostname
+`database` — não por `localhost` (que, de dentro do container `api`,
+significaria "o próprio container `api`", e não o Postgres).
+
+## `depends_on` só garante ordem de início, não prontidão
+
+Repare no `restart: on-failure` no serviço `api`. O `depends_on: [database]`
+garante que o container do `database` **inicie** antes do `api`, mas não
+garante que o PostgreSQL já esteja **pronto para aceitar conexões** nesse
+momento. Na prática, a API pode tentar conectar cedo demais e cair — o
+`restart: on-failure` faz o Compose reiniciá-la automaticamente até o
+banco responder. Vamos resolver isso da forma correta, com **healthcheck**,
+no `step/08-production-ready`.
+
+## Comandos
 
 ```bash
-cd api
-dotnet run
+docker compose up
+docker compose up -d
+docker compose ps
+docker compose logs
+docker compose logs -f api
+docker compose down
 ```
 
-## 3. Teste
+Teste:
 
 ```bash
 curl http://localhost:5000/api/links
-
-curl -X POST http://localhost:5000/api/links \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Meu link","url":"https://exemplo.com"}'
-
-curl -X POST http://localhost:5000/api/links/1/click
-
-curl -X DELETE http://localhost:5000/api/links/1
+curl -i http://localhost:5000/health
 ```
-
-## Por que não usamos Docker Compose ainda?
-
-De propósito: primeiro aprendemos a subir cada peça (API, banco) na mão,
-entendendo o papel de cada `docker run` e de cada variável de ambiente.
-Na próxima etapa (`step/05-compose`) vamos ver como o Docker Compose
-substitui esses comandos manuais por um único `docker compose up`.
 
 ---
 

@@ -312,3 +312,68 @@ no `step/06-volumes`.
 docker rm -f dockerlinks-db
 docker run -d --name dockerlinks-db -e POSTGRES_DB=dockerlinks -e POSTGRES_USER=docker -e POSTGRES_PASSWORD=docker -p 5432:5432 postgres
 ```
+
+---
+
+## Etapa 5 — Docker Compose (`step/05-compose`)
+
+**Objetivo pedagógico:** substituir os `docker run` manuais por um único
+`compose.yaml`, e entender a network + DNS interna que o Compose cria.
+
+**Conceito:** `compose.yaml`, `services`, `depends_on`, network própria do
+projeto com resolução de nome por serviço.
+
+**Comandos:**
+
+```bash
+docker compose up
+docker compose up -d
+docker compose ps
+docker compose logs
+docker compose logs -f api
+docker compose down
+```
+
+**Perguntas para a turma:**
+
+> "Por que a API acessa `database` em vez de `localhost`?"
+
+**Resposta:** porque `api` e `database` são containers separados, cada um
+com seu próprio `localhost`. O Compose cria uma network onde cada serviço
+é alcançável pelos outros usando o **nome do serviço** como hostname —
+`database` resolve, via DNS interno, para o IP do container do Postgres.
+
+> "Se eu apagar o `depends_on`, o que muda?"
+
+**Resposta:** o Compose não teria mais garantia nenhuma de ordem de início
+entre `api` e `database` — eles subiriam em paralelo, tornando a falha de
+conexão inicial da API ainda mais provável.
+
+> "`depends_on` garante que o Postgres já está pronto para aceitar
+> conexões quando a API sobe?"
+
+**Resposta:** não — só garante que o **container** do Postgres já foi
+iniciado, não que o processo do Postgres já está pronto para aceitar
+conexões. É por isso que a `api` tem `restart: on-failure`: se ela cair
+tentando conectar cedo demais, o Compose a reinicia automaticamente.
+Resolvido "de verdade" com healthcheck no `step/08-production-ready`.
+
+**Resultado esperado:** `docker compose up -d` sobe os dois containers;
+`docker compose ps` mostra ambos com status `Up`; `curl
+http://localhost:5000/api/links` retorna os links.
+
+**Erros comuns:**
+
+- API reinicia uma ou duas vezes logo no primeiro `up` → esperado (veja a
+  pergunta acima sobre `depends_on`); espere alguns segundos e confira
+  `docker compose ps` de novo.
+- Editar `compose.yaml` e o efeito não aparecer → lembre de rodar
+  `docker compose up -d --build` quando alterar o `Dockerfile`/código da
+  API.
+
+**Recuperação rápida:**
+
+```bash
+docker compose down
+docker compose up -d
+```
