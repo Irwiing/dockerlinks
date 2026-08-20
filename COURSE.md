@@ -240,3 +240,75 @@ docker rm -f dockerlinks-api
 docker build -t dockerlinks-api:1.0 ./api
 docker run -d --name dockerlinks-api -p 5000:8080 dockerlinks-api:1.0
 ```
+
+---
+
+## Etapa 4 — PostgreSQL (`step/04-postgres`)
+
+**Objetivo pedagógico:** rodar um banco de dados real em container, e
+conectar a API a ele via **environment variables** — sem instalar
+PostgreSQL na máquina e sem senha fixa no código.
+
+**Conceito:** environment variables (`-e`), a API ainda acessa o banco via
+`localhost` porque, nesta etapa, tanto API quanto Postgres não estão na
+mesma rede Docker (a API roda fora de container).
+
+**Comandos:**
+
+```bash
+docker run -d \
+  --name dockerlinks-db \
+  -e POSTGRES_DB=dockerlinks \
+  -e POSTGRES_USER=docker \
+  -e POSTGRES_PASSWORD=docker \
+  -p 5432:5432 \
+  postgres
+
+cd api
+dotnet run
+```
+
+```bash
+curl http://localhost:5000/api/links
+curl -X POST http://localhost:5000/api/links -H "Content-Type: application/json" -d '{"title":"Meu link","url":"https://exemplo.com"}'
+curl -X POST http://localhost:5000/api/links/1/click
+curl -X DELETE http://localhost:5000/api/links/1
+```
+
+**Perguntas para a turma:**
+
+> "Por que não instalamos o PostgreSQL diretamente no host?"
+
+**Resposta:** para não "sujar" a máquina com instalação/configuração
+manual, evitar conflito de versões entre projetos diferentes, e poder
+descartar/recriar o banco a qualquer momento só removendo o container.
+
+> "De onde a API pega a senha do banco?"
+
+**Resposta:** de uma variável de ambiente (`DATABASE_PASSWORD`), lida em
+`AppDbContext.BuildConnectionString()`. Nunca fica hardcoded no código-fonte.
+
+> "O que acontece com os dados se eu apagar o container do PostgreSQL
+> (`docker rm -f dockerlinks-db`)?"
+
+**Resposta:** os dados são perdidos — por padrão, o filesystem de um
+container é descartado junto com ele. Vamos resolver isso com **volumes**
+no `step/06-volumes`.
+
+**Resultado esperado:** `GET /api/links` retorna os 3 links de seed
+(GitHub, Docker, Faculdade); criar/clicar/excluir funciona normalmente.
+
+**Erros comuns:**
+
+- `Connection refused` na API → o container do Postgres ainda não terminou
+  de subir. Espere alguns segundos após o `docker run` ou confira com
+  `docker logs dockerlinks-db`.
+- Rodar a API sem o Postgres no ar → mesma coisa, a API falha ao tentar
+  conectar no banco.
+
+**Recuperação rápida:**
+
+```bash
+docker rm -f dockerlinks-db
+docker run -d --name dockerlinks-db -e POSTGRES_DB=dockerlinks -e POSTGRES_USER=docker -e POSTGRES_PASSWORD=docker -p 5432:5432 postgres
+```
