@@ -446,3 +446,67 @@ versão dá previsibilidade.
 docker compose down -v
 docker compose up -d
 ```
+
+---
+
+## Etapa 7 — Frontend (`step/07-frontend`)
+
+**Objetivo pedagógico:** mostrar um terceiro container (Nginx) atuando
+como **reverse proxy**, unificando frontend e API numa única origem para o
+navegador.
+
+**Conceito:** múltiplos serviços num `compose.yaml`, `proxy_pass` do
+Nginx, por que isso evita CORS.
+
+**Comandos:**
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Abrir no navegador (ou projetor):
+
+```text
+http://localhost/
+http://localhost/admin.html
+```
+
+**Roteiro sugerido:** cadastrar um link pela página admin, voltar para a
+página pública, clicar no link e mostrar que o contador de cliques
+aumentou (recarregando a página ou voltando para o admin).
+
+**Perguntas para a turma:**
+
+> "Por que o JavaScript do frontend chama `/api/links` e não
+> `http://localhost:5000/api/links` diretamente?"
+
+**Resposta:** porque o frontend é servido pelo mesmo Nginx que faz proxy
+para a API. Usando um caminho relativo (`/api/links`), a chamada sempre vai
+para "a mesma origem que serviu a página" — funciona tanto em
+`localhost` quanto, mais tarde, no domínio/IP da VPS, sem precisar mudar
+uma linha de código.
+
+> "Esse Nginx tem alguma coisa a ver com o Nginx que rodamos no
+> `step/02-first-container`?"
+
+**Resposta:** é a mesma image base (`nginx:alpine`), só que agora com uma
+configuração própria (`nginx.conf`) copiada para dentro da image via
+Dockerfile, em vez de usar a configuração padrão.
+
+**Resultado esperado:** `http://localhost/` mostra a página pública com os
+links; `http://localhost/admin.html` permite cadastrar e excluir; o clique
+num link incrementa o contador e redireciona.
+
+**Erros comuns:**
+
+- Alterar `nginx.conf` e não ver efeito → é preciso rebuildar a image do
+  frontend: `docker compose up -d --build frontend`.
+- `502 Bad Gateway` em `/api/...` → a API ainda não subiu ou caiu; confira
+  `docker compose logs api`.
+
+**Recuperação rápida:**
+
+```bash
+docker compose up -d --build
+```

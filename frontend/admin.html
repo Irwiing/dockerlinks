@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DockerLinks · Admin</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page admin">
+    <div class="brand">🐳 DockerLinks</div>
+    <div class="subtitle">Administração de links</div>
+
+    <div class="card">
+      <form id="new-link-form" class="form-row">
+        <input type="text" id="title" placeholder="Título (ex: GitHub)" required />
+        <input type="url" id="url" placeholder="https://..." required />
+        <button type="submit" class="btn">Adicionar</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>Título</th>
+            <th>URL</th>
+            <th>Cliques</th>
+            <th>Criado em</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="links-table-body">
+          <tr><td colspan="6">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <a class="admin-link" href="/index.html">← Voltar para a página pública</a>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

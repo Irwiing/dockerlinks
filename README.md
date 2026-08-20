@@ -3,104 +3,76 @@
 Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
-## Você está na branch `step/06-volumes`
+## Você está na branch `step/07-frontend`
 
-Esta etapa é sobre **persistência de verdade**. O serviço `database` agora
-monta um **Docker Volume**:
-
-```yaml
-  database:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: dockerlinks
-      POSTGRES_USER: docker
-      POSTGRES_PASSWORD: docker
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-volumes:
-  postgres_data:
-```
-
-> Note que a image do Postgres passou a ser fixada em `postgres:16`. A
-> partir da versão 18 da image oficial, o layout de diretórios de dados
-> mudou — com um volume persistente em jogo, fixar a versão evita
-> surpresas entre reinicializações.
+A aplicação ganhou o frontend: uma página pública (`index.html`) estilo
+Linktree e uma página administrativa (`admin.html`), ambas em HTML + CSS +
+JavaScript puro, servidas por um container **Nginx**.
 
 ```text
-Container (database)
-    │
-    │ monta
-    ▼
-Docker Volume (postgres_data)
+Browser
+   │
+   ▼
+Nginx (frontend)
+   │
+   ├──── arquivos estáticos (HTML/CSS/JS)
+   │
+   └──── /api ─────► API (ASP.NET)
+                        │
+                        ▼
+                    PostgreSQL
 ```
 
-## Roteiro de demonstração (siga na ordem)
+Agora `compose.yaml` tem os **3 serviços finais** do projeto: `frontend`,
+`api`, `database`.
 
-**1. Suba a aplicação:**
+## Nginx como reverse proxy
+
+O `frontend/nginx.conf` serve os arquivos estáticos e encaminha tudo que
+começa com `/api/` para o container da API:
+
+```nginx
+location /api/ {
+    proxy_pass http://api:8080/api/;
+}
+```
+
+Isso significa que o **navegador só conversa com uma origem** (`localhost`
+ou o domínio da VPS, na porta 80) — o proxy do Nginx é quem decide, por
+trás, se a requisição é um arquivo estático ou deve ir para a API. Por
+isso o frontend nunca precisou lidar com CORS: do ponto de vista do
+navegador, é tudo a mesma origem.
+
+## Páginas
+
+- **`/` (`index.html`)** — página pública: busca `GET /api/links`, mostra
+  um botão por link e o total de cliques. Ao clicar, chama `POST
+  /api/links/{id}/click` e redireciona para a URL retornada.
+- **`/admin.html`** — lista todos os links (id, título, url, cliques,
+  criado em), formulário para cadastrar (`POST /api/links`) e botão para
+  excluir (`DELETE /api/links/{id}`). Sem autenticação — só para fins
+  didáticos.
+
+## Rodando tudo
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-**2. Cadastre um link** (pela API ou pela página, quando ela existir —
-por enquanto, via curl):
+Acesse:
+
+```text
+http://localhost/            → página pública
+http://localhost/admin.html  → administração
+```
+
+## Comandos úteis
 
 ```bash
-curl -X POST http://localhost:5000/api/links \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Link de teste","url":"https://exemplo.com"}'
+docker compose ps
+docker compose logs -f frontend
+docker compose logs -f api
 ```
-
-**3. Confirme que o link existe:**
-
-```bash
-curl http://localhost:5000/api/links
-```
-
-**4. Derrube os containers (sem remover o volume):**
-
-```bash
-docker compose down
-```
-
-**5. Suba de novo:**
-
-```bash
-docker compose up -d
-```
-
-**6. Confirme: o link cadastrado no passo 2 continua lá.**
-
-```bash
-curl http://localhost:5000/api/links
-```
-
-**7. Agora derrube removendo também o volume:**
-
-```bash
-docker compose down -v
-```
-
-**8. Suba novamente:**
-
-```bash
-docker compose up -d
-```
-
-**9. Confirme: o banco foi recriado do zero** — só aparecem os 3 links de
-seed (GitHub, Docker, Faculdade), o link de teste sumiu.
-
-```bash
-curl http://localhost:5000/api/links
-```
-
-## A lição desta etapa
-
-> Containers devem ser considerados **descartáveis**. Dados importantes não
-> podem depender do filesystem interno de um container — eles precisam
-> viver num **volume**, que existe independentemente do ciclo de vida do
-> container.
 
 ---
 
