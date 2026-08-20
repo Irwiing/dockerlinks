@@ -102,3 +102,70 @@ tipo de fricção ("na minha máquina funciona") que o Docker resolve.
 
 **Recuperação rápida:** `Ctrl+C` no terminal para parar a API e rodar
 `dotnet run` novamente.
+
+---
+
+## Etapa 2 — Primeiro container (`step/02-first-container`)
+
+**Objetivo pedagógico:** primeiro contato prático com `docker run`, `ps`,
+`logs`, `exec` e o ciclo de vida de um container.
+
+**Conceito:** image vs. container, port mapping, detached mode, registry.
+
+**Roteiro ao vivo (comandos exatos no README desta branch):**
+
+```bash
+docker run hello-world
+docker run -d --name meu-nginx -p 8080:80 nginx
+docker ps
+docker ps -a
+docker logs meu-nginx
+docker exec -it meu-nginx sh
+docker stop meu-nginx
+docker start meu-nginx
+docker rm -f meu-nginx
+docker images
+```
+
+**Perguntas para a turma:**
+
+> "O que vocês acham que vai acontecer quando rodarmos `docker run
+> hello-world`?"
+
+**Resposta:** o Docker procura a image `hello-world` localmente; como não
+existe, baixa do Registry (Docker Hub); cria um container a partir dela;
+executa o processo; o processo imprime uma mensagem e termina.
+
+> "Qual é a diferença entre image e container?"
+
+**Resposta:** image é um molde read-only (arquivos + metadados); container
+é uma instância em execução dessa image, com seu próprio processo e
+filesystem gravável em cima da image.
+
+> "Se eu criar três containers da mesma image, quantas images eu tenho?"
+
+**Resposta:** apenas **uma** image — os três containers compartilham a
+mesma image como base, cada um com seu próprio estado/processo isolado.
+
+> "Em `8080:80`, qual porta pertence ao host?"
+
+**Resposta:** a primeira (`8080`). O formato é sempre `host:container`.
+
+**Resultado esperado:** `http://localhost:8080` mostra a página padrão do
+Nginx; `docker ps -a` mostra o `hello-world` como `Exited` e o `meu-nginx`
+conforme seu estado atual.
+
+**Erros comuns:**
+
+- `port is already allocated` → algo já está usando a porta `8080` no host;
+  troque para outra porta (`-p 8081:80`) ou pare o processo que a está
+  usando.
+- Rodar `docker exec` num container parado → erro "container is not
+  running". Precisa dar `docker start` antes.
+
+**Recuperação rápida:**
+
+```bash
+docker rm -f meu-nginx
+docker run -d --name meu-nginx -p 8080:80 nginx
+```

@@ -3,63 +3,106 @@
 Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
-**DockerLinks** é um mini "Linktree": uma página pública lista links (título +
-URL) e conta quantos cliques cada um recebeu.
+## Você está na branch `step/02-first-container`
 
-## Você está na branch `step/01-api-local`
+O código da API não muda nesta etapa — ela continua igual à
+`step/01-api-local`. Esta branch existe para o **primeiro contato com os
+comandos do Docker**, ao vivo, na aula.
 
-Nesta etapa criamos a API (ASP.NET Core Minimal API, .NET 10) e a rodamos da
-forma **tradicional**, sem Docker:
+Rode os comandos abaixo, na ordem, e observe o resultado.
 
-```text
-Código
-  ↓
-dotnet run
-  ↓
-localhost
-```
-
-Para isso funcionar, a máquina precisa ter o **SDK do .NET instalado**. É
-exatamente esse tipo de dependência de ambiente que o Docker resolve — e é
-o que vamos mostrar já na próxima branch (`step/02-first-container`).
-
-## Endpoints disponíveis
-
-```http
-GET /            → {"message": "DockerLinks API"}
-GET /health      → 200 OK
-```
-
-## Como rodar localmente
-
-Pré-requisito: [.NET SDK 10](https://dotnet.microsoft.com/download) instalado.
+### 1. `hello-world`: seu primeiro container
 
 ```bash
-cd api
-dotnet run
+docker run hello-world
 ```
 
-A API sobe em `http://localhost:5000`. Teste:
+O que acontece por trás dos panos:
+
+1. o Docker procura a **image** `hello-world` na sua máquina (localmente);
+2. como não existe, ele baixa (`pull`) do **Docker Registry** (Docker Hub);
+3. cria um **container** a partir dessa image;
+4. executa o processo do container, que imprime a mensagem e termina.
+
+### 2. Um servidor web de verdade: Nginx
 
 ```bash
-curl http://localhost:5000/
-curl -i http://localhost:5000/health
+docker run -d --name meu-nginx -p 8080:80 nginx
 ```
 
-## Estrutura desta etapa
+- `-d` → **detached mode**: roda em segundo plano, devolve o terminal.
+- `--name meu-nginx` → dá um nome ao container (senão o Docker gera um
+  aleatório).
+- `-p 8080:80` → **port mapping**: porta `8080` da sua máquina (host) →
+  porta `80` dentro do container.
 
-```text
-api/
-├── DockerLinks.Api.csproj
-├── Program.cs
-├── appsettings.json
-├── appsettings.Development.json
-└── Properties/
-    └── launchSettings.json
+Abra `http://localhost:8080` no navegador. É o Nginx rodando dentro do
+container.
+
+### 3. Observando containers
+
+```bash
+docker ps
+docker ps -a
 ```
 
-`Program.cs` contém tudo: é uma Minimal API, sem controllers, sem camadas —
-propositalmente simples para o foco da aula continuar sendo Docker.
+- `docker ps` → containers **em execução**.
+- `docker ps -a` → **todos** os containers (inclusive parados), como o
+  `hello-world` que já terminou.
+
+### 4. Logs e exec
+
+```bash
+docker logs meu-nginx
+docker exec -it meu-nginx sh
+```
+
+- `docker logs` → mostra a saída (stdout/stderr) do processo do container.
+- `docker exec -it ... sh` → abre um shell **dentro** do container já em
+  execução, útil para inspecionar o que tem lá dentro.
+
+Dentro do shell, experimente:
+
+```sh
+ls /usr/share/nginx/html
+cat /etc/nginx/nginx.conf
+exit
+```
+
+### 5. Ciclo de vida do container
+
+```bash
+docker stop meu-nginx
+docker ps -a
+docker start meu-nginx
+docker ps
+docker rm -f meu-nginx
+docker ps -a
+```
+
+- `stop` → para o processo (container continua existindo, só não roda).
+- `start` → religa um container parado.
+- `rm -f` → remove o container definitivamente (força a remoção mesmo se
+  estiver rodando).
+
+### 6. Images baixadas localmente
+
+```bash
+docker images
+```
+
+Mostra as images já baixadas na sua máquina (`hello-world`, `nginx`, ...).
+
+## Conceitos-chave desta etapa
+
+| Termo | Explicação curta |
+|---|---|
+| **Image** | um "molde" read-only: o que compõe o ambiente (SO, dependências, seu código) |
+| **Container** | uma instância em execução de uma image (processo isolado) |
+| **Port mapping** | ponte entre uma porta do host e uma porta do container (`host:container`) |
+| **Detached mode** | container roda em segundo plano (`-d`) |
+| **Logs** | saída padrão do processo principal do container |
+| **exec** | executar um comando (ex.: abrir um shell) dentro de um container já rodando |
 
 ---
 
