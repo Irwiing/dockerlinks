@@ -3,106 +3,86 @@
 Projeto didático usado no curso introdutório de Docker (~2h) para alunos do
 3º semestre de Análise e Desenvolvimento de Sistemas.
 
-## Você está na branch `step/02-first-container`
+## Você está na branch `step/03-dockerfile`
 
-O código da API não muda nesta etapa — ela continua igual à
-`step/01-api-local`. Esta branch existe para o **primeiro contato com os
-comandos do Docker**, ao vivo, na aula.
+Agora a API tem um `Dockerfile` (`api/Dockerfile`). Ela deixa de depender do
+SDK instalado na máquina — tudo que ela precisa para rodar vai dentro da
+**image**.
 
-Rode os comandos abaixo, na ordem, e observe o resultado.
+```text
+Dockerfile
+    ↓
+docker build
+    ↓
+IMAGE
+    ↓
+docker run
+    ↓
+CONTAINER
+```
 
-### 1. `hello-world`: seu primeiro container
+## Multi-stage build
+
+O `Dockerfile` usa duas etapas:
+
+```text
+mcr.microsoft.com/dotnet/sdk:10.0   (etapa "build": compila o projeto)
+    ↓ dotnet publish
+mcr.microsoft.com/dotnet/aspnet:10.0  (etapa "runtime": só executa)
+```
+
+Por quê? A image do **SDK** é grande (tem compilador, ferramentas de build).
+A image do **runtime (aspnet)** é bem menor — só o necessário para
+**executar** uma aplicação ASP.NET Core já compilada. O multi-stage build
+compila numa image e copia apenas o resultado (`/app`) para a image final,
+menor. O que "sobra" da etapa de build (SDK, código-fonte) não vai para a
+image final.
+
+## Build
 
 ```bash
-docker run hello-world
+docker build -t dockerlinks-api:1.0 ./api
 ```
 
-O que acontece por trás dos panos:
-
-1. o Docker procura a **image** `hello-world` na sua máquina (localmente);
-2. como não existe, ele baixa (`pull`) do **Docker Registry** (Docker Hub);
-3. cria um **container** a partir dessa image;
-4. executa o processo do container, que imprime a mensagem e termina.
-
-### 2. Um servidor web de verdade: Nginx
+## Run
 
 ```bash
-docker run -d --name meu-nginx -p 8080:80 nginx
+docker run -d \
+  --name dockerlinks-api \
+  -p 5000:8080 \
+  dockerlinks-api:1.0
 ```
 
-- `-d` → **detached mode**: roda em segundo plano, devolve o terminal.
-- `--name meu-nginx` → dá um nome ao container (senão o Docker gera um
-  aleatório).
-- `-p 8080:80` → **port mapping**: porta `8080` da sua máquina (host) →
-  porta `80` dentro do container.
+```text
+5000:8080
 
-Abra `http://localhost:8080` no navegador. É o Nginx rodando dentro do
-container.
+5000 = porta da máquina host (a sua)
+8080 = porta dentro do container (onde o Kestrel/ASP.NET Core escuta)
+```
 
-### 3. Observando containers
+Teste:
 
 ```bash
-docker ps
-docker ps -a
+curl http://localhost:5000/
+curl -i http://localhost:5000/health
 ```
 
-- `docker ps` → containers **em execução**.
-- `docker ps -a` → **todos** os containers (inclusive parados), como o
-  `hello-world` que já terminou.
-
-### 4. Logs e exec
+## Outros comandos úteis
 
 ```bash
-docker logs meu-nginx
-docker exec -it meu-nginx sh
+docker logs dockerlinks-api
+docker exec -it dockerlinks-api sh
+docker stop dockerlinks-api
+docker rm dockerlinks-api
 ```
 
-- `docker logs` → mostra a saída (stdout/stderr) do processo do container.
-- `docker exec -it ... sh` → abre um shell **dentro** do container já em
-  execução, útil para inspecionar o que tem lá dentro.
+## O que muda em relação à etapa anterior
 
-Dentro do shell, experimente:
+Antes (`step/01-api-local`): a máquina precisava ter o SDK do .NET
+instalado para rodar `dotnet run`.
 
-```sh
-ls /usr/share/nginx/html
-cat /etc/nginx/nginx.conf
-exit
-```
-
-### 5. Ciclo de vida do container
-
-```bash
-docker stop meu-nginx
-docker ps -a
-docker start meu-nginx
-docker ps
-docker rm -f meu-nginx
-docker ps -a
-```
-
-- `stop` → para o processo (container continua existindo, só não roda).
-- `start` → religa um container parado.
-- `rm -f` → remove o container definitivamente (força a remoção mesmo se
-  estiver rodando).
-
-### 6. Images baixadas localmente
-
-```bash
-docker images
-```
-
-Mostra as images já baixadas na sua máquina (`hello-world`, `nginx`, ...).
-
-## Conceitos-chave desta etapa
-
-| Termo | Explicação curta |
-|---|---|
-| **Image** | um "molde" read-only: o que compõe o ambiente (SO, dependências, seu código) |
-| **Container** | uma instância em execução de uma image (processo isolado) |
-| **Port mapping** | ponte entre uma porta do host e uma porta do container (`host:container`) |
-| **Detached mode** | container roda em segundo plano (`-d`) |
-| **Logs** | saída padrão do processo principal do container |
-| **exec** | executar um comando (ex.: abrir um shell) dentro de um container já rodando |
+Agora: qualquer máquina com Docker instalado consegue rodar a mesma API,
+sem instalar .NET nenhum — só precisa da **image**.
 
 ---
 

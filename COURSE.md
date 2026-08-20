@@ -169,3 +169,74 @@ conforme seu estado atual.
 docker rm -f meu-nginx
 docker run -d --name meu-nginx -p 8080:80 nginx
 ```
+
+---
+
+## Etapa 3 — Dockerfile (`step/03-dockerfile`)
+
+**Objetivo pedagógico:** entender a cadeia
+`Dockerfile → build → image → run → container`, e por que multi-stage
+build é usado.
+
+**Conceito:** `Dockerfile`, `docker build`, port mapping numa aplicação
+própria (não mais `nginx` genérico).
+
+**Comandos:**
+
+```bash
+docker build -t dockerlinks-api:1.0 ./api
+
+docker run -d \
+  --name dockerlinks-api \
+  -p 5000:8080 \
+  dockerlinks-api:1.0
+
+curl http://localhost:5000/
+curl -i http://localhost:5000/health
+
+docker logs dockerlinks-api
+docker exec -it dockerlinks-api sh
+docker stop dockerlinks-api
+docker rm dockerlinks-api
+```
+
+**Perguntas para a turma:**
+
+> "Dockerfile e `docker compose.yaml` possuem a mesma função?"
+
+**Resposta:** não. `Dockerfile` descreve como **construir uma image** (uma
+aplicação). `compose.yaml` descreve como **rodar vários containers juntos**
+(orquestração local), cada um a partir de uma image — veremos isso a partir
+do `step/05-compose`.
+
+> "Por que usamos duas images no Dockerfile (SDK e aspnet) em vez de só
+> uma?"
+
+**Resposta:** a image do SDK é pesada (tem compilador e ferramentas de
+build) e não é necessária para *rodar* a aplicação depois de compilada. O
+multi-stage build compila numa image e copia só o resultado publicado para
+uma image de runtime bem mais leve — a image final não carrega o SDK.
+
+> "Em `-p 5000:8080`, qual porta o navegador usa para acessar a API?"
+
+**Resposta:** `5000` — é a porta do host. A `8080` só existe dentro do
+container.
+
+**Resultado esperado:** `docker build` gera a image `dockerlinks-api:1.0`;
+o container responde em `http://localhost:5000`.
+
+**Erros comuns:**
+
+- Esquecer de dar build antes do run → `Unable to find image
+  'dockerlinks-api:1.0' locally` e o Docker tenta baixar do Docker Hub (e
+  falha, pois essa image só existe localmente).
+- Container já existe com esse nome → `docker rm -f dockerlinks-api` antes
+  de rodar de novo.
+
+**Recuperação rápida:**
+
+```bash
+docker rm -f dockerlinks-api
+docker build -t dockerlinks-api:1.0 ./api
+docker run -d --name dockerlinks-api -p 5000:8080 dockerlinks-api:1.0
+```
