@@ -510,3 +510,71 @@ num link incrementa o contador e redireciona.
 ```bash
 docker compose up -d --build
 ```
+
+---
+
+## Etapa 8 — Production-ready (`step/08-production-ready`)
+
+**Objetivo pedagógico:** mostrar boas práticas básicas antes do deploy:
+healthcheck, `depends_on` com condição de saúde, segredos fora do Git,
+`restart` automático e migrations previsíveis. Deixar claro que isso é
+**introdutório**, não uma arquitetura de produção completa.
+
+**Conceito:** `HEALTHCHECK`, `depends_on: condition: service_healthy`,
+`.env` / `${VAR}`, `restart: unless-stopped`.
+
+**Comandos:**
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose ps
+```
+
+**Roteiro sugerido:** rodar `docker compose ps` e mostrar a coluna de
+status com `(healthy)` para `api` e `database`. Depois, parar manualmente
+o container do banco (`docker stop <container-do-database>`) e mostrar,
+com `docker compose logs api`, que a API não conseguia ter subido daquele
+jeito antes — agora ela só sobe depois que o banco está saudável.
+
+**Perguntas para a turma:**
+
+> "Por que a API e o banco não têm mais porta publicada no host?"
+
+**Resposta:** porque agora tudo passa pelo Nginx (`frontend`), que é o
+único ponto de entrada. Não publicar porta para `api`/`database` reduz a
+superfície de ataque — eles só são alcançáveis de dentro da network do
+Compose.
+
+> "Qual a diferença entre `depends_on` simples (`step/05-compose`) e
+> `depends_on` com `condition: service_healthy`?"
+
+**Resposta:** o simples só espera o **container iniciar**. Com condição de
+saúde, o Compose espera o **healthcheck** do serviço dependido reportar
+`healthy` antes de iniciar o próximo — muito mais confiável.
+
+> "O `.env.example` tem senha de verdade?"
+
+**Resposta:** não, tem só um valor de exemplo/placeholder. A senha real
+fica no `.env`, que nunca é commitado (está no `.gitignore`).
+
+**Resultado esperado:** `docker compose ps` mostra os três serviços como
+`healthy`/`Up`; a API e o banco não respondem mais em portas do host,
+só o frontend em `:80`.
+
+**Erros comuns:**
+
+- Esquecer o `cp .env.example .env` → variáveis vazias, erro de conexão
+  com o banco.
+- Trocar a senha no `.env` depois que o volume já existe → o Postgres só
+  aplica `POSTGRES_PASSWORD` na **primeira** inicialização do volume;
+  se já existe dado, é preciso `docker compose down -v` para recriar com
+  a nova senha.
+
+**Recuperação rápida:**
+
+```bash
+docker compose down -v
+cp .env.example .env
+docker compose up -d --build
+```

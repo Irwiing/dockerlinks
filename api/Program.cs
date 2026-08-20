@@ -9,12 +9,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
-// Cria o schema do banco a partir do modelo (Link) se ele ainda não existir,
-// e semeia alguns links de exemplo para facilitar a demonstração em aula.
+// Aplica as migrations pendentes de forma previsível a cada start (idempotente:
+// se o schema já está atualizado, não faz nada) e semeia alguns links de
+// exemplo para facilitar a demonstração em aula.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    db.Database.Migrate();
 
     if (!db.Links.Any())
     {
