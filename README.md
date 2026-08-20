@@ -134,7 +134,11 @@ Veja [`DEPLOY.md`](./DEPLOY.md) para o passo a passo completo.
   comandos, perguntas para a turma (com respostas), erros comuns e como
   recuperar rapidamente, etapa por etapa.
 - [`DOCKER-CHEATSHEET.md`](./DOCKER-CHEATSHEET.md) — todos os comandos
-  Docker usados no curso, agrupados por assunto.
+  Docker usados no curso, agrupados por assunto (material para os alunos).
+- [`INSTRUCTOR-CHEATSHEET.md`](./INSTRUCTOR-CHEATSHEET.md) — cola pessoal
+  do professor: navegação entre branches, Docker, EF Core Migrations,
+  atalhos exatos deste projeto e troubleshooting rápido dos problemas
+  reais encontrados construindo o curso.
 
 ## Estrutura do projeto
 
@@ -162,5 +166,6 @@ dockerlinks/
 ├── README.md
 ├── COURSE.md
 ├── DOCKER-CHEATSHEET.md
+├── INSTRUCTOR-CHEATSHEET.md
 └── DEPLOY.md
 ```
